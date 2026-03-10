@@ -16,7 +16,7 @@ Drop, copy, or move any file into the folder — it lands on your clipboard inst
 ## Install
 
 ```bash
-git clone https://github.com/chrisburrows/clipdir.git
+git clone https://github.com/chrisbraddock/clipdir.git
 cd clipdir
 ./install.sh
 ```
@@ -24,7 +24,7 @@ cd clipdir
 Or with curl:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/chrisburrows/clipdir/main/install.sh | zsh
+curl -fsSL https://raw.githubusercontent.com/chrisbraddock/clipdir/main/install.sh | zsh
 ```
 
 ### Custom folder location
