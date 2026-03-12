@@ -1,39 +1,48 @@
 #!/bin/zsh
-# clipdir — copies the newest file in the watched folder to the macOS clipboard.
-# Triggered by a LaunchAgent (FSEvents) when the folder contents change.
+# clipdir — watches a folder and copies the newest file to the macOS clipboard.
+# Runs as a persistent process using fswatch.
 
-WATCH_DIR="${CLIPDIR_PATH:-$HOME/Desktop/clipdir}"
+WATCH_DIR="${CLIPDIR_PATH:-$HOME/clipdir}"
 
-# Find the newest regular file (ignore hidden files)
-newest=$(find "$WATCH_DIR" -maxdepth 1 -type f ! -name '.*' -print0 \
-    | xargs -0 stat -f '%m %N' 2>/dev/null \
-    | sort -rn \
-    | head -1 \
-    | cut -d' ' -f2-)
+copy_to_clipboard() {
+    local file="$1"
 
-[ -z "$newest" ] && exit 0
+    # Skip hidden files and directories
+    [ ! -f "$file" ] && return
+    [[ "$(basename "$file")" == .* ]] && return
 
-ext="${newest##*.}"
-ext_lower="${ext:l}"
+    local ext="${file##*.}"
+    local ext_lower="${ext:l}"
 
-case "$ext_lower" in
-    png)
-        osascript -e "set the clipboard to (read (POSIX file \"$newest\") as «class PNGf»)"
-        ;;
-    jpg|jpeg)
-        osascript -e "set the clipboard to (read (POSIX file \"$newest\") as «class JPEG»)"
-        ;;
-    tiff|tif)
-        osascript -e "set the clipboard to (read (POSIX file \"$newest\") as «class TIFF»)"
-        ;;
-    pdf)
-        osascript -e "set the clipboard to (read (POSIX file \"$newest\") as «class PDF »)"
-        ;;
-    txt|md|csv|json|xml|yaml|yml|log|sh|zsh|bash|py|js|ts|html|css|toml|ini|cfg|conf|rb|go|rs|c|h|cpp|hpp|java|swift)
-        pbcopy < "$newest"
-        ;;
-    *)
-        # For other file types, put the file reference on the clipboard (paste-able in Finder)
-        osascript -e "set the clipboard to (POSIX file \"$newest\")"
-        ;;
-esac
+    echo "[clipdir] $(date '+%H:%M:%S') copying: $(basename "$file")" >&2
+
+    case "$ext_lower" in
+        png)
+            osascript -e "set the clipboard to (read (POSIX file \"$file\") as «class PNGf»)"
+            ;;
+        jpg|jpeg)
+            osascript -e "set the clipboard to (read (POSIX file \"$file\") as «class JPEG»)"
+            ;;
+        tiff|tif)
+            osascript -e "set the clipboard to (read (POSIX file \"$file\") as «class TIFF»)"
+            ;;
+        pdf)
+            osascript -e "set the clipboard to (read (POSIX file \"$file\") as «class PDF »)"
+            ;;
+        txt|md|csv|json|xml|yaml|yml|log|sh|zsh|bash|py|js|ts|html|css|toml|ini|cfg|conf|rb|go|rs|c|h|cpp|hpp|java|swift)
+            pbcopy < "$file"
+            ;;
+        *)
+            osascript -e "set the clipboard to (POSIX file \"$file\")"
+            ;;
+    esac
+}
+
+echo "[clipdir] watching $WATCH_DIR" >&2
+
+# Use fswatch to monitor for new/modified files (Created, Updated, Renamed)
+# Close stdin so launchd doesn't hang on load
+exec 0</dev/null
+fswatch -0 --event Created --event Updated --event Renamed --event MovedTo "$WATCH_DIR" | while IFS= read -r -d '' event; do
+    copy_to_clipboard "$event"
+done

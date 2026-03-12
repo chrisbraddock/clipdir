@@ -6,8 +6,8 @@ Drop, copy, or move any file into the folder — it lands on your clipboard inst
 
 ## How it works
 
-- A LaunchAgent watches `~/Desktop/clipdir/` for changes
-- When a file appears, the newest file is copied to the system clipboard
+- A persistent `fswatch` process monitors `~/clipdir/` via macOS FSEvents (symlinked to `~/Desktop/clipdir` for easy access)
+- When a file is created, copied, moved, or updated, its contents are copied to the clipboard
 - **Images** (png, jpg, tiff) → copied as image data — paste into any app
 - **Text files** (txt, md, json, py, etc.) → file contents copied as text
 - **PDFs** → copied as PDF data
@@ -43,6 +43,7 @@ CLIPDIR_PATH="$HOME/my-clip-folder" ./install.sh
 
 - macOS (uses `launchd`, `pbcopy`, `osascript`)
 - Zsh
+- [fswatch](https://github.com/emcrisostomo/fswatch) (`brew install fswatch`)
 
 ## License
 
